@@ -1,0 +1,11 @@
+# Core server (required for everything, incl. simulation mode)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+websockets>=12.0      # WebSocket backend for uvicorn (realtime alerts)
+
+# Real inference (only needed when using a trained model)
+# These are large (torch is ~2GB). Skip them if you only want the
+# simulation/demo mode — the server runs fine without them.
+ultralytics>=8.1
+opencv-python>=4.8
+pyyaml>=6.0

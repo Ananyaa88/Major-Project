@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wildlife Poaching Alert System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Wildlife Poaching Alert System</h1>
+        <p class="subtitle">Realtime threat monitoring &amp; ranger alerts</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <div class="status-pill" id="modePill" title="Detector mode">
+        <span class="dot"></span><span id="modeText">connecting…</span>
+      </div>
+      <div class="status-pill live" id="connPill" title="WebSocket connection">
+        <span class="pulse"></span><span id="connText">offline</span>
+      </div>
+      <button id="notifBtn" class="ghost-btn" title="Enable desktop notifications">Enable alerts</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Stat cards -->
+    <section class="stats" aria-label="Alert statistics">
+      <div class="stat-card" data-risk="total">
+        <span class="stat-label">Total Alerts</span>
+        <span class="stat-value" id="statTotal">0</span>
+        <span class="stat-sub" id="statAck">0 acknowledged</span>
+      </div>
+      <div class="stat-card high" data-risk="high">
+        <span class="stat-label">High Risk</span>
+        <span class="stat-value" id="statHigh">0</span>
+        <span class="stat-sub">Immediate action</span>
+      </div>
+      <div class="stat-card medium" data-risk="medium">
+        <span class="stat-label">Medium Risk</span>
+        <span class="stat-value" id="statMedium">0</span>
+        <span class="stat-sub">Monitor closely</span>
+      </div>
+      <div class="stat-card low" data-risk="low">
+        <span class="stat-label">Low Risk</span>
+        <span class="stat-value" id="statLow">0</span>
+        <span class="stat-sub">Normal activity</span>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls">
+      <div class="filter-group" role="tablist" aria-label="Filter by risk">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn high" data-filter="high">High</button>
+        <button class="filter-btn medium" data-filter="medium">Medium</button>
+        <button class="filter-btn low" data-filter="low">Low</button>
+      </div>
+      <div class="controls-right">
+        <label class="sound-toggle">
+          <input type="checkbox" id="soundToggle" checked />
+          <span>Alert sound</span>
+        </label>
+        <button id="clearBtn" class="ghost-btn">Clear feed</button>
+      </div>
+    </section>
+
+    <!-- Live alert feed -->
+    <section class="feed" aria-label="Live alert feed">
+      <div class="feed-header">
+        <h2>Live Alert Feed</h2>
+        <span class="feed-count"><span id="feedCount">0</span> showing</span>
+      </div>
+      <div id="alertList" class="alert-list">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📡</div>
+          <p>Waiting for realtime alerts…</p>
+          <span class="muted">Detections from the model will appear here as they happen.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast for high-risk alerts -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
