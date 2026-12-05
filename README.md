@@ -30,7 +30,6 @@ pip install fastapi "uvicorn[standard]"
 .\run.bat
 ```
 
-Open **http://localhost:8000**
 
 ---
 
@@ -68,6 +67,7 @@ Thresholds and class names can be changed in `backend/alert_engine.py`.
 
 ```
 Major-Project/
+├── fusion_model.py       
 ├── model.py              # YOLOv8 training script (run on Kaggle)
 ├── run.bat               # Windows launcher
 ├── backend/
