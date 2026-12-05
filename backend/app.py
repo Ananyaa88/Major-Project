@@ -126,9 +126,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Wildlife Poaching Alert System", lifespan=lifespan)
 
-# Serve the frontend dashboard at /
+# /static  -> frontend HTML, CSS, JS
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+# /img     -> project images (im1.png, alert.png, poaching.png, ranger.png)
+IMG_DIR = BACKEND_DIR.parent / "img"
+if IMG_DIR.exists():
+    app.mount("/img", StaticFiles(directory=IMG_DIR), name="img")
 
 
 @app.get("/")

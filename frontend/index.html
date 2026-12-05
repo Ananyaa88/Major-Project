@@ -3,94 +3,240 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wildlife Poaching Alert System</title>
+  <title>WildGuard — Poaching Alert System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4z"/>
-          <path d="M9 12l2 2 4-4"/>
-        </svg>
+
+  <!-- ═══════════════════════ HERO HEADER ═══════════════════════ -->
+  <header class="hero">
+    <div class="hero-bg">
+      <img src="/img/im1.png" alt="" class="hero-photo" />
+      <div class="hero-overlay"></div>
+      <div class="scan-line"></div>
+    </div>
+
+    <div class="hero-inner">
+      <!-- Brand -->
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="/img/poaching.png" alt="Protect Wildlife" />
+        </div>
+        <div class="brand-text">
+          <h1>WildGuard</h1>
+          <p>Anti-Poaching Realtime Alert System</p>
+        </div>
       </div>
-      <div>
-        <h1>Wildlife Poaching Alert System</h1>
-        <p class="subtitle">Realtime threat monitoring &amp; ranger alerts</p>
+
+      <!-- Status cluster -->
+      <div class="status-cluster">
+        <div class="status-pill" id="modePill">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><circle cx="6" cy="6" r="5"/></svg>
+          <span id="modeText">connecting…</span>
+        </div>
+        <div class="status-pill ws-pill" id="connPill">
+          <span class="pulse-ring"></span>
+          <span id="connText">offline</span>
+        </div>
+        <button id="notifBtn" class="pill-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Enable Alerts
+        </button>
       </div>
     </div>
-    <div class="status-cluster">
-      <div class="status-pill" id="modePill" title="Detector mode">
-        <span class="dot"></span><span id="modeText">connecting…</span>
+
+    <!-- Hero stat strip -->
+    <div class="hero-stats">
+      <div class="hstat" id="hstatTotal">
+        <span class="hstat-num" id="heroTotal">0</span>
+        <span class="hstat-label">Total Alerts</span>
       </div>
-      <div class="status-pill live" id="connPill" title="WebSocket connection">
-        <span class="pulse"></span><span id="connText">offline</span>
+      <div class="hstat-divider"></div>
+      <div class="hstat high" id="hstatHigh">
+        <span class="hstat-num" id="heroHigh">0</span>
+        <span class="hstat-label">
+          <img src="/img/alert.png" alt="" class="hstat-icon" />
+          High Risk
+        </span>
       </div>
-      <button id="notifBtn" class="ghost-btn" title="Enable desktop notifications">Enable alerts</button>
+      <div class="hstat-divider"></div>
+      <div class="hstat medium">
+        <span class="hstat-num" id="heroMedium">0</span>
+        <span class="hstat-label">Medium Risk</span>
+      </div>
+      <div class="hstat-divider"></div>
+      <div class="hstat low">
+        <span class="hstat-num" id="heroLow">0</span>
+        <span class="hstat-label">Low Risk</span>
+      </div>
+      <div class="hstat-divider"></div>
+      <div class="hstat ack">
+        <span class="hstat-num" id="heroAck">0</span>
+        <span class="hstat-label">Acknowledged</span>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- Stat cards -->
-    <section class="stats" aria-label="Alert statistics">
-      <div class="stat-card" data-risk="total">
-        <span class="stat-label">Total Alerts</span>
-        <span class="stat-value" id="statTotal">0</span>
-        <span class="stat-sub" id="statAck">0 acknowledged</span>
-      </div>
-      <div class="stat-card high" data-risk="high">
-        <span class="stat-label">High Risk</span>
-        <span class="stat-value" id="statHigh">0</span>
-        <span class="stat-sub">Immediate action</span>
-      </div>
-      <div class="stat-card medium" data-risk="medium">
-        <span class="stat-label">Medium Risk</span>
-        <span class="stat-value" id="statMedium">0</span>
-        <span class="stat-sub">Monitor closely</span>
-      </div>
-      <div class="stat-card low" data-risk="low">
-        <span class="stat-label">Low Risk</span>
-        <span class="stat-value" id="statLow">0</span>
-        <span class="stat-sub">Normal activity</span>
-      </div>
-    </section>
+  <!-- ═══════════════════════ MAIN LAYOUT ═══════════════════════ -->
+  <div class="layout">
 
-    <!-- Controls -->
-    <section class="controls">
-      <div class="filter-group" role="tablist" aria-label="Filter by risk">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn high" data-filter="high">High</button>
-        <button class="filter-btn medium" data-filter="medium">Medium</button>
-        <button class="filter-btn low" data-filter="low">Low</button>
-      </div>
-      <div class="controls-right">
-        <label class="sound-toggle">
-          <input type="checkbox" id="soundToggle" checked />
-          <span>Alert sound</span>
-        </label>
-        <button id="clearBtn" class="ghost-btn">Clear feed</button>
-      </div>
-    </section>
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
 
-    <!-- Live alert feed -->
-    <section class="feed" aria-label="Live alert feed">
-      <div class="feed-header">
-        <h2>Live Alert Feed</h2>
-        <span class="feed-count"><span id="feedCount">0</span> showing</span>
-      </div>
-      <div id="alertList" class="alert-list">
-        <div class="empty-state" id="emptyState">
-          <div class="empty-icon">📡</div>
-          <p>Waiting for realtime alerts…</p>
-          <span class="muted">Detections from the model will appear here as they happen.</span>
+      <!-- Ranger image card -->
+      <div class="side-card ranger-card">
+        <img src="/img/ranger.png" alt="Field rangers on patrol" />
+        <div class="ranger-overlay">
+          <span class="ranger-label">Field Rangers Active</span>
+          <span class="ranger-sub">Monitoring 5 sectors</span>
         </div>
       </div>
-    </section>
-  </main>
 
-  <!-- Toast for high-risk alerts -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <!-- Sector activity -->
+      <div class="side-card">
+        <h3 class="side-title">Sector Activity</h3>
+        <div class="sector-list" id="sectorList">
+          <div class="sector-row">
+            <span class="sector-name">Sector A North</span>
+            <div class="sector-bar-wrap"><div class="sector-bar" style="width:0%" data-sector="Sector A North Boundary"></div></div>
+            <span class="sector-count" data-sector="Sector A North Boundary">0</span>
+          </div>
+          <div class="sector-row">
+            <span class="sector-name">Sector B East</span>
+            <div class="sector-bar-wrap"><div class="sector-bar" style="width:0%" data-sector="Sector B East Trail"></div></div>
+            <span class="sector-count" data-sector="Sector B East Trail">0</span>
+          </div>
+          <div class="sector-row">
+            <span class="sector-name">Sector C Waterhole</span>
+            <div class="sector-bar-wrap"><div class="sector-bar" style="width:0%" data-sector="Sector C Waterhole"></div></div>
+            <span class="sector-count" data-sector="Sector C Waterhole">0</span>
+          </div>
+          <div class="sector-row">
+            <span class="sector-name">Sector D South</span>
+            <div class="sector-bar-wrap"><div class="sector-bar" style="width:0%" data-sector="Sector D South Boundary"></div></div>
+            <span class="sector-count" data-sector="Sector D South Boundary">0</span>
+          </div>
+          <div class="sector-row">
+            <span class="sector-name">Sector E Ranger Post</span>
+            <div class="sector-bar-wrap"><div class="sector-bar" style="width:0%" data-sector="Sector E Ranger Post"></div></div>
+            <span class="sector-count" data-sector="Sector E Ranger Post">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera status -->
+      <div class="side-card">
+        <h3 class="side-title">Camera Status</h3>
+        <div class="cam-grid" id="camGrid">
+          <div class="cam-row"><span class="cam-dot active"></span><span>Camera 01 North Gate</span></div>
+          <div class="cam-row"><span class="cam-dot active"></span><span>Camera 02 East Trail</span></div>
+          <div class="cam-row"><span class="cam-dot active"></span><span>Camera 03 Waterhole</span></div>
+          <div class="cam-row"><span class="cam-dot active"></span><span>Camera 04 South Fence</span></div>
+          <div class="cam-row"><span class="cam-dot active"></span><span>Camera 05 Ranger Post</span></div>
+          <div class="cam-row"><span class="cam-dot active drone"></span><span>Drone 01 Aerial</span></div>
+        </div>
+      </div>
+
+      <!-- Mini risk doughnut -->
+      <div class="side-card donut-card">
+        <h3 class="side-title">Risk Distribution</h3>
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 80 80">
+            <circle class="donut-bg" cx="40" cy="40" r="30" />
+            <circle class="donut-seg low-seg"    id="donutLow"    cx="40" cy="40" r="30" />
+            <circle class="donut-seg medium-seg" id="donutMedium" cx="40" cy="40" r="30" />
+            <circle class="donut-seg high-seg"   id="donutHigh"   cx="40" cy="40" r="30" />
+          </svg>
+          <div class="donut-center" id="donutCenter">
+            <span class="donut-pct" id="donutPct">0%</span>
+            <span class="donut-sub">threat</span>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <span class="leg high"><i></i>High</span>
+          <span class="leg medium"><i></i>Medium</span>
+          <span class="leg low"><i></i>Low</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ── MAIN FEED ── -->
+    <main class="feed-col">
+
+      <!-- Controls bar -->
+      <div class="controls-bar">
+        <div class="filter-group" role="tablist">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn high"   data-filter="high">
+            <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>
+            High
+          </button>
+          <button class="filter-btn medium" data-filter="medium">
+            <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>
+            Medium
+          </button>
+          <button class="filter-btn low"    data-filter="low">
+            <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>
+            Low
+          </button>
+        </div>
+        <div class="controls-right">
+          <label class="toggle-wrap">
+            <input type="checkbox" id="soundToggle" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-label">Sound</span>
+          </label>
+          <button id="clearBtn" class="pill-btn ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            Clear Feed
+          </button>
+        </div>
+      </div>
+
+      <!-- Feed header -->
+      <div class="feed-header">
+        <div class="feed-title-row">
+          <h2>Live Alert Feed</h2>
+          <span class="live-badge">
+            <span class="live-dot"></span> LIVE
+          </span>
+        </div>
+        <span class="feed-count"><span id="feedCount">0</span> alerts showing</span>
+      </div>
+
+      <!-- Alert list -->
+      <div id="alertList" class="alert-list">
+        <div class="empty-state" id="emptyState">
+          <img src="/img/im1.png" alt="" class="empty-bg" />
+          <div class="empty-content">
+            <div class="empty-radar">
+              <div class="radar-ring r1"></div>
+              <div class="radar-ring r2"></div>
+              <div class="radar-ring r3"></div>
+              <div class="radar-sweep"></div>
+            </div>
+            <p class="empty-title">Scanning for threats</p>
+            <p class="empty-sub">Realtime detections will appear here as they happen across all sectors.</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══════════════════════ HIGH-RISK TOAST ═══════════════════════ -->
+  <div id="toast" class="toast" role="alert" aria-live="assertive">
+    <img src="/img/alert.png" alt="" class="toast-icon" />
+    <div class="toast-body">
+      <span class="toast-label">HIGH RISK ALERT</span>
+      <span class="toast-msg" id="toastMsg"></span>
+    </div>
+    <button class="toast-close" id="toastClose">✕</button>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>
