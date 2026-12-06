@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
 
@@ -27,7 +28,7 @@
         </div>
         <div class="brand-text">
           <h1>WildGuard</h1>
-          <p>Anti-Poaching Realtime Alert System</p>
+          <p>Detection alerts and satellite corridors</p>
         </div>
       </div>
 
@@ -80,8 +81,101 @@
     </div>
   </header>
 
-  <!-- ═══════════════════════ MAIN LAYOUT ═══════════════════════ -->
-  <div class="layout">
+  <!-- ═══════════════════════ FEATURE NAV ═══════════════════════ -->
+  <nav class="feature-nav" role="tablist">
+    <button class="feature-btn active" data-view="feed" type="button" role="tab">Live Alerts</button>
+    <button class="feature-btn" data-view="detect" type="button" role="tab">Wildlife Detection</button>
+    <button class="feature-btn" data-view="corridor" type="button" role="tab">Satellite Corridors</button>
+  </nav>
+
+  <!-- ═══════════════════════ DETECTION VIEW ═══════════════════════ -->
+  <section id="view-detect" class="feature-view" hidden>
+    <div class="feature-grid">
+      <div class="panel">
+        <h2>Wildlife Detection</h2>
+        <p class="feature-lead">
+          Upload an image, video, or audio clip. Videos are split into frames
+          and checked for people; the soundtrack is checked for gunshots.
+          Both results combine into one alert.
+        </p>
+        <form id="detectForm">
+          <label class="dropzone" id="dropzone">
+            <input id="fileInput" type="file" accept="image/*,video/*,audio/*,.mp4,.mov,.avi,.mkv,.webm,.wav,.mp3,.m4a,.flac,.ogg" />
+            <svg class="drop-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="drop-title" id="dropTitle">Drop file here or click to browse</span>
+            <span class="drop-sub">Image · Video · Audio · up to 80 MB</span>
+          </label>
+          <label class="field">
+            <span>Zone</span>
+            <select id="zoneSelect" name="zone">
+              <option>Sector A North Boundary</option>
+              <option>Sector B East Trail</option>
+              <option>Sector C Waterhole</option>
+              <option>Sector D South Boundary</option>
+              <option>Sector E Ranger Post</option>
+            </select>
+          </label>
+          <button id="detectBtn" class="detect-submit" type="submit">
+            <span class="detect-spinner" id="detectSpinner"></span>
+            <span id="detectBtnText">Run Detection</span>
+          </button>
+          <div class="detect-progress" id="detectProgress" hidden>
+            <div class="detect-progress-bar"></div>
+          </div>
+          <p id="detectError" class="form-error" hidden></p>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Detection Result</h2>
+        <p class="feature-lead" id="analysisNote">Run a detection to see the analysis here.</p>
+        <div id="detectResult" class="result-slot">
+          <p class="result-empty">No upload yet. Drop a file and run detection.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════ CORRIDOR VIEW ═══════════════════════ -->
+  <section id="view-corridor" class="feature-view" hidden>
+    <div class="feature-grid corridor-grid">
+      <div class="panel map-panel">
+        <h2>Satellite Movement Corridors</h2>
+        <p class="feature-lead" id="corridorNote">Loading corridor layer…</p>
+        <div id="corridorMap" class="corridor-map" style="height:500px"></div>
+      </div>
+      <div class="panel">
+        <h2>Check a Location</h2>
+        <p class="feature-lead">
+          Enter a latitude and longitude to check whether the point sits on a
+          mapped animal corridor or near a road/rail conflict. This does not
+          create an alert.
+        </p>
+        <form id="locateForm" class="locate-form">
+          <label class="field">
+            <span>Latitude</span>
+            <input id="latInput" type="number" step="any" value="29.70" required />
+          </label>
+          <label class="field">
+            <span>Longitude</span>
+            <input id="lonInput" type="number" step="any" value="78.72" required />
+          </label>
+          <button class="locate-submit" type="submit">Check</button>
+        </form>
+        <p id="locateError" class="form-error" hidden></p>
+        <div id="locateResult" class="locate-result" hidden></div>
+
+        <h3 class="side-title hotspot-title">Conflict Hotspots</h3>
+        <ul id="hotspotList" class="hotspot-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════ MAIN LAYOUT (FEED) ═══════════════════════ -->
+  <div class="layout" id="view-feed">
 
     <!-- ── SIDEBAR ── -->
     <aside class="sidebar">
@@ -220,7 +314,7 @@
               <div class="radar-sweep"></div>
             </div>
             <p class="empty-title">Scanning for threats</p>
-            <p class="empty-sub">Realtime detections will appear here as they happen across all sectors.</p>
+            <p class="empty-sub">Live detections land here. Use Wildlife Detection to upload a video, image, or audio clip.</p>
           </div>
         </div>
       </div>
@@ -238,6 +332,7 @@
     <button class="toast-close" id="toastClose">✕</button>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

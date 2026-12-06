@@ -27,7 +27,7 @@ RISK_META = {
 
 # What each class name counts as for risk scoring.
 HUMAN_CLASSES = {"poacher", "human", "person", "people", "man", "hunter"}
-WEAPON_CLASSES = {"weapon", "gun", "rifle", "knife", "bow"}
+WEAPON_CLASSES = {"weapon", "gun", "rifle", "knife", "bow", "gunshot"}
 ANIMAL_CLASSES = {"elephant", "tiger", "deer", "leopard", "animal", "rhino",
                   "boar", "bear", "zebra", "giraffe", "bird"}
 VEHICLE_CLASSES = {"vehicle", "car", "truck", "motorcycle", "bike"}
@@ -40,6 +40,7 @@ class Detection:
     bbox: list           # [x1, y1, x2, y2] normalized 0-1
     zone: str
     source: str
+    modality: str = "vision"   # vision | audio
 
 
 @dataclass
@@ -180,16 +181,23 @@ def build_title_message(risk: str, detections: list[Detection]) -> tuple[str, st
 
     if risk == "high":
         has_poacher = any(_norm(d.class_name) == "poacher" for d in detections)
-        if has_poacher:
+        has_gunshot = any(_norm(d.class_name) == "gunshot" for d in detections)
+        if has_gunshot and humans:
+            subject = "gunshot together with a person"
+        elif has_gunshot:
+            subject = "gunshot"
+        elif has_poacher:
             subject = "poacher"
         elif weapons:
             subject = "armed intruder"
         else:
             subject = "human intruder"   # human near a boundary, no weapon
         title = f"Poaching threat detected in {zone_txt}"
+        if has_gunshot and not humans and not has_poacher:
+            title = f"Gunshot detected in {zone_txt}"
         msg = (f"Possible {subject} detected in {zone_txt} at "
                f"{round(top_conf * 100)}% confidence. "
-               f"{'Weapon visible. ' if weapons else ''}"
+               f"{'Weapon visible. ' if weapons and not has_gunshot else ''}"
                f"Immediate ranger response recommended.")
     elif risk == "medium":
         if humans:
@@ -229,5 +237,6 @@ def make_alert(detections: list[Detection], store: AlertStore) -> Alert:
         confidence=round(conf, 3),
         detections=[{"class_name": d.class_name,
                      "confidence": round(d.confidence, 3),
-                     "bbox": d.bbox} for d in detections],
+                     "bbox": d.bbox,
+                     "modality": d.modality} for d in detections],
     )

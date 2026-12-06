@@ -1,12 +1,15 @@
 """
 FastAPI backend for the Wildlife Poaching realtime Alert System.
 
-  - WebSocket  /ws/alerts        -> live alert stream
-  - GET  /api/alerts             -> alert history (optional ?risk=&limit=)
-  - GET  /api/stats              -> counts by risk level
-  - POST /api/alerts/{id}/ack    -> acknowledge an alert
-  - GET  /api/status             -> system status (mode, connected clients)
-  - GET  /                       -> the frontend dashboard
+  - WebSocket  /ws/alerts           -> live alert stream
+  - POST /api/detect                -> upload image, video, or audio; one combined alert
+  - GET  /api/corridor              -> satellite corridors + hotspots (separate feature)
+  - POST /api/corridor/locate       -> is this lat/lon on a corridor? (not a detection alert)
+  - GET  /api/alerts                -> alert history (optional ?risk=&limit=)
+  - GET  /api/stats                 -> counts by risk level
+  - POST /api/alerts/{id}/ack       -> acknowledge an alert
+  - GET  /api/status                -> system status (mode, connected clients)
+  - GET  /                          -> the frontend dashboard
 
 Run:  python -m uvicorn backend.app:app --reload --port 8000
 """
@@ -25,12 +28,14 @@ from pathlib import Path
 # or from inside the backend folder (`python -m uvicorn app:app`).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from alert_engine import AlertStore, RISK_META, RISK_LEVELS
+from corridor_service import corridor_payload, locate as corridor_locate
 from detector import build_detector
+from wildlife_detect import analyze_upload
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s  %(levelname)s  %(message)s")
@@ -167,6 +172,72 @@ async def list_alerts(risk: str | None = None, limit: int = 100):
         return JSONResponse({"detail": f"risk must be one of {RISK_LEVELS}"},
                             status_code=400)
     return [a.to_dict() for a in store.all(risk=risk, limit=limit)]
+
+
+ZONES = [
+    "Sector A North Boundary",
+    "Sector B East Trail",
+    "Sector C Waterhole",
+    "Sector D South Boundary",
+    "Sector E Ranger Post",
+]
+MAX_UPLOAD = 80 * 1024 * 1024
+
+
+@app.post("/api/detect")
+async def detect_upload(
+    file: UploadFile = File(...),
+    zone: str = Form("Sector A North Boundary"),
+):
+    """Image, video, or audio -> one wildlife-detection alert.
+
+    Video is split into frames and those frames are checked together with
+    the soundtrack. Satellite corridors are not applied here.
+    """
+    if zone not in ZONES:
+        zone = ZONES[0]
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Empty file.")
+    if len(raw) > MAX_UPLOAD:
+        raise HTTPException(status_code=413, detail="File is larger than 80 MB.")
+    name = Path(file.filename or "upload.bin").name
+    suffix = Path(name).suffix.lower() or ".bin"
+    tmp_dir = BACKEND_DIR / "tmp_uploads"
+    tmp_dir.mkdir(exist_ok=True)
+    dest = tmp_dir / f"upload_{os.getpid()}_{id(raw)}{suffix}"
+    try:
+        dest.write_bytes(raw)
+        alert, analysis = await asyncio.to_thread(analyze_upload, dest, zone, store, name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    finally:
+        dest.unlink(missing_ok=True)
+    store.add(alert)
+    await manager.broadcast({"type": "alert", "data": alert.to_dict()})
+    return {"alert": alert.to_dict(), "analysis": analysis}
+
+
+@app.get("/api/corridor")
+async def corridor():
+    """Satellite movement corridors and conflict hotspots. Not a detection."""
+    return corridor_payload()
+
+
+@app.post("/api/corridor/locate")
+async def corridor_check(body: dict):
+    """Look up a coordinate on the corridor map. Does not create an alert."""
+    try:
+        lat = float(body.get("lat"))
+        lon = float(body.get("lon"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Send JSON with numeric lat and lon.")
+    try:
+        return corridor_locate(lat, lon)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @app.post("/api/alerts/{alert_id}/ack")
